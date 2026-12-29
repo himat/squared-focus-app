@@ -98,13 +98,17 @@ enum Ensayo {
             if let ult = e.datos.sesiones.last { e.borrarSesion(ult.id) }
             print("historial: borrada", n, "→", e.datos.sesiones.count, "| hoy:", Formato.duracion(e.sumadoHoy), "| semana:", Formato.duracion(e.sumadoSemana))
             await foto(PanelView(estado: e, nav: Navegacion(ajustes: true)), dir, "11-ajustes")
-            let anchos = Set((0..<3599).map { Barra(simbolo: "", texto: Formato.reloj(Double($0)), molde: "00:00").ancho })
+            let anchos = Set((0..<3600).map { Barra(texto: Formato.reloj(Double($0)), molde: "00:00").ancho })
             print("anchos distintos del icono en una hora:", anchos.count)
+            assert(anchos.count == 1)
             await foto(VStack(alignment: .leading, spacing: 6) {
-                ForEach(["9:59", "11:11", "48:08"], id: \.self) { Image(nsImage: Barra(simbolo: "", texto: $0, molde: "00:00").imagen) }
-                Image(nsImage: Barra(simbolo: "", texto: "+3:12", molde: "+00:00").imagen)
-                Image(nsImage: Barra(simbolo: "pause.fill", texto: "En pausa", molde: "En pausa").imagen)
-                Image(nsImage: Barra(simbolo: "", texto: "¡Completada!", molde: "¡Completada!").imagen)
+                Image(nsImage: Barra.reposo.imagen)
+                ForEach(["9:59", "11:11", "48:08"], id: \.self) { Image(nsImage: Barra(texto: $0, molde: "00:00").imagen) }
+                Image(nsImage: Barra(texto: "1:02:03", molde: "0:00:00").imagen)
+                Image(nsImage: Barra(texto: "+3:12", molde: "+00:00").imagen)
+                Image(nsImage: Barra(texto: "En pausa", molde: "En pausa", enPausa: true).imagen)
+                Image(nsImage: Barra(texto: "4:59", molde: "00:00", enPausa: true).imagen)
+                Image(nsImage: Barra(texto: "¡Completada!", molde: "¡Completada!").imagen)
             }.padding(16), dir, "9-barra")
             if ProcessInfo.processInfo.environment["SF_MATAR"] != nil { e.empezar(); await espera(3); print("cierre brusco"); fflush(stdout); kill(getpid(), SIGKILL) }
             NSApp.terminate(nil)

@@ -37,26 +37,28 @@ enum Paleta {
 }
 
 /// Lo que se ve en la barra de menús. Se dibuja como una sola imagen de ancho fijo:
-/// así no se mueve al cambiar los números. En marcha solo se ve el tiempo; el símbolo queda para el reposo y la pausa.
+/// así no se mueve al cambiar los números. La pausa se añade al cuadrado para que la app siga siendo reconocible.
 struct Barra: Equatable {
-    var simbolo: String
+    var enPausa: Bool
     var texto: String
     /// Texto que reserva el ancho. Con un mensaje, es el propio mensaje.
     var molde: String
 
-    static let reposo = Barra(simbolo: "square.inset.filled", texto: "", molde: "")
+    static let reposo = Barra(texto: "", molde: "")
 
-    init(simbolo: String, texto: String, molde: String) { self.simbolo = simbolo; self.texto = texto; self.molde = molde }
+    init(texto: String, molde: String, enPausa: Bool = false) {
+        self.texto = texto; self.molde = molde; self.enPausa = enPausa
+    }
 
     @MainActor init(_ e: Estado) {
         let s = e.activa
-        let simbolo = s?.enPausa == true || s?.suspendida == true ? "pause.fill" : ""
+        let enPausa = s?.enPausa == true || s?.suspendida == true
         if let m = e.mensaje {
-            self.init(simbolo: simbolo, texto: m, molde: m)
+            self.init(texto: m, molde: m, enPausa: enPausa)
         } else if let s {
             let reloj = Formato.relojSesion(s, e.ahora)
             let horas = reloj.count { $0 == ":" } == 2
-            self.init(simbolo: simbolo, texto: reloj, molde: (reloj.hasPrefix("+") ? "+" : "") + (horas ? "0:00:00" : "00:00"))
+            self.init(texto: reloj, molde: (reloj.hasPrefix("+") ? "+" : "") + (horas ? "0:00:00" : "00:00"), enPausa: enPausa)
         } else { self = .reposo }
     }
 
@@ -66,14 +68,17 @@ struct Barra: Equatable {
     var ancho: CGFloat {
         molde.isEmpty ? Self.anchoIcono : sangria + ceil((molde as NSString).size(withAttributes: [.font: Self.fuente]).width)
     }
-    private var sangria: CGFloat { simbolo.isEmpty ? 0 : Self.anchoIcono + 5 }
+    private var simbolos: [String] { ["square.inset.filled"] + (enPausa ? ["pause.fill"] : []) }
+    private var sangria: CGFloat { CGFloat(simbolos.count) * Self.anchoIcono + 5 }
 
     var imagen: NSImage {
         let alto: CGFloat = 18
         let i = NSImage(size: NSSize(width: ancho, height: alto), flipped: false) { _ in
             let conf = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
-            if !simbolo.isEmpty, let s = NSImage(systemSymbolName: simbolo, accessibilityDescription: nil)?.withSymbolConfiguration(conf) {
-                s.draw(at: NSPoint(x: (Self.anchoIcono - s.size.width) / 2, y: (alto - s.size.height) / 2),
+            for (indice, simbolo) in simbolos.enumerated() {
+                guard let s = NSImage(systemSymbolName: simbolo, accessibilityDescription: nil)?.withSymbolConfiguration(conf) else { continue }
+                let x = CGFloat(indice) * Self.anchoIcono + (Self.anchoIcono - s.size.width) / 2
+                s.draw(at: NSPoint(x: x, y: (alto - s.size.height) / 2),
                        from: .zero, operation: .sourceOver, fraction: 1)
             }
             let t = texto as NSString
